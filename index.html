@@ -1,1 +1,208 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fee Bill Counter</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--bg:#f3f6fb;--ink:#182230;--muted:#667085;--line:#e5eaf2;--white:#fff;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#14213d,#234b86);color:#fff;padding:26px 18px}
+.wrap{max-width:1160px;margin:auto;padding:0 16px}
+h1{margin:0 0 5px;font-size:26px}header p{margin:0;color:#dbeafe}
+main{padding:22px 0 40px}.panel,.stat{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #1822300a}
+.panel{padding:18px;margin-bottom:16px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}
+input,select,button{font:inherit;border-radius:9px;border:1px solid #d0d7e2;padding:10px 12px}
+input[type=file]{background:#fff;max-width:100%}input[type=date],input[type=search],input[type=text]{background:#fff}
+button{cursor:pointer;background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700}
+button.secondary{background:#fff;color:var(--ink);border-color:#d0d7e2}
+button:disabled{opacity:.5;cursor:not-allowed}
+.company{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.company button{background:#fff;color:#344054;border:1px solid #d0d7e2}
+.company button.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{padding:16px}.stat small{color:var(--muted);display:block}.stat strong{font-size:25px;display:block;margin-top:5px}
+.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f8fafc;font-size:13px;color:#475467}
+tfoot td{background:#eff6ff;border-top:2px solid #2563eb;font-weight:800}
+.muted{color:var(--muted)}.status{margin-top:10px;color:#175cd3;font-size:14px}.empty{text-align:center;padding:26px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.dup-tag{display:inline-block;background:#fef3f2;color:var(--red);border:1px solid #fecdca;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700}
+.note{background:#fffaeb;border:1px solid #fedf89;color:#7a4b00;padding:10px 12px;border-radius:9px;font-size:13px;margin-top:10px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:22px}.panel{padding:14px}}
+@media print{header,.upload,.filters,.actions,.hint,.note{display:none!important}body{background:#fff}.panel,.stat{box-shadow:none}.panel{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Fee Bill Counter</h1><p>WhatsApp Fee Bill Summary · Personal / Team Use</p></div></header>
+<main class="wrap">
+<section class="panel upload">
+  <div class="row">
+    <div style="flex:1;min-width:240px"><label for="file">Upload WhatsApp Chat Export (.txt)</label><input id="file" type="file" accept=".txt,text/plain"></div>
+    <div style="min-width:210px"><label for="ownerName">Your name (optional, for “You”)</label><input id="ownerName" type="text" placeholder="Enter your name"></div>
+    <button id="clear" class="secondary" type="button">Clear Data</button>
+  </div>
+  <div id="status" class="status">Select your WhatsApp exported TXT file. Processing happens only in this browser; the chat is not uploaded to a server.</div>
+  <p class="hint">WhatsApp export mein “Include media” ki zarurat nahi hai. Sirf .txt file select karein. Agar apna naam nahi likhenge to sender “You” hi dikhega.</p>
+</section>
+<section class="panel filters">
+  <label>Company Filter</label>
+  <div class="company" id="companies">
+    <button class="active" data-company="ALL">ALL COMPANIES</button>
+    <button data-company="NIA">NIA</button><button data-company="NIC">NIC</button>
+    <button data-company="OIC">OIC</button><button data-company="USGI">USGI</button>
+    <button data-company="QBE">QBE</button><button data-company="UIIC">UIIC</button><button data-company="OTHER">OTHER</button>
+  </div>
+  <div class="row" style="margin-top:15px">
+    <div><label for="from">From date</label><input id="from" type="date"></div>
+    <div><label for="to">To date</label><input id="to" type="date"></div>
+    <div><label for="dateFormat">Date format</label><select id="dateFormat"><option value="AUTO">Auto detect</option><option value="DMY">DD/MM/YYYY</option><option value="MDY">MM/DD/YYYY</option></select></div>
+    <div style="flex:1;min-width:180px"><label for="search">Search employee</label><input id="search" type="search" placeholder="Employee name or number..."></div>
+    <button id="reset" class="secondary" type="button">Reset Filters</button>
+    <button id="goDuplicates" class="secondary" type="button">Duplicate Number Report</button>
+  </div>
+</section>
+<section class="stats">
+  <div class="stat"><small>Total Fee Bills / Grand Total</small><strong id="total">0</strong></div>
+  <div class="stat"><small>Employees</small><strong id="employees">0</strong></div>
+  <div class="stat"><small>Selected Company</small><strong id="selected">ALL</strong></div>
+  <div class="stat"><small>Top Collector</small><strong id="top" style="font-size:18px">—</strong></div>
+</section>
+<section class="panel">
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div><h2 style="font-size:18px;margin:0">Employee-wise Summary</h2><span class="muted" style="font-size:13px">Fee bill count by employee</span></div>
+    <div class="actions"><button id="csv" type="button" class="secondary">Download CSV</button><button id="print" type="button">Print / Save PDF</button></div>
+  </div>
+  <div class="tablewrap"><table><thead><tr><th>Employee</th><th>Fee Bills</th></tr></thead><tbody id="summary"><tr><td colspan="2" class="empty">Upload a WhatsApp TXT file to see results.</td></tr></tbody><tfoot id="summaryTotal"></tfoot></table></div>
+</section>
+<section class="panel" id="duplicatePanel">
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div><h2 style="font-size:18px;margin:0">Duplicate Fee Bill Numbers</h2><span class="muted" style="font-size:13px">Same Fee Bill Number appearing more than once in the selected filters</span></div>
+    <span id="dupCount" class="dup-tag">0 duplicate numbers</span>
+  </div>
+  <div class="tablewrap"><table><thead><tr><th>Fee Bill Number</th><th>Company</th><th>Employee names</th><th>Times found</th><th>Date & Time / Each entry</th></tr></thead><tbody id="duplicates"><tr><td colspan="5" class="empty">Upload a WhatsApp TXT file to check duplicates.</td></tr></tbody></table></div>
+  <p class="hint">Agar same bill number do alag employees ne liya hai, dono ke naam aur har entry ki company/date yahan dikhegi. Same employee ne dobara liya ho to woh bhi duplicate mein aayega.</p>
+</section>
+<section class="panel">
+  <h2 style="font-size:18px;margin:0 0 12px">Bill Details</h2>
+  <div class="tablewrap"><table><thead><tr><th>Date & Time</th><th>Employee</th><th>Company</th><th>Fee Bill Number</th><th>Message</th></tr></thead><tbody id="details"><tr><td colspan="5" class="empty">No data available.</td></tr></tbody></table></div>
+</section>
+</main>
+<script>
+(() => {
+ const $=id=>document.getElementById(id);
+ let records=[], company='ALL', dateOrder='DMY', dateMode='AUTO', rawText='';
+ const codes=['NIA','NIC','OIC','USGI','QBE','UIIC'];
+ function detectDateOrder(txt){
+   const re=/^\[?(\d{1,2})[\/-](\d{1,2})[\/-]\d{2,4},?\s+\d{1,2}:\d{2}/gm;
+   let dmy=0,mdy=0,m;
+   while((m=re.exec(txt))){const a=+m[1],b=+m[2];if(a>12&&b<=12)dmy++;if(b>12&&a<=12)mdy++;}
+   return mdy>dmy?'MDY':'DMY';
+ }
+ function parseDate(s,order){
+   const m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+   if(!m)return null;
+   let a=+m[1],b=+m[2],y=+m[3];if(y<100)y+=2000;
+   const day=order==='MDY'?b:a,month=order==='MDY'?a:b;
+   let h=+m[4],ap=(m[7]||'').toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;
+   const d=new Date(y,month-1,day,h,+m[5],+(m[6]||0));
+   if(d.getFullYear()!==y||d.getMonth()!==month-1||d.getDate()!==day)return null;
+   return d;
+ }
+ function localDay(d){if(!d)return '';return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+ function companyFrom(s){
+   const u=String(s||'').toUpperCase();
+   for(const c of codes)if(new RegExp('(^|[^A-Z0-9])'+c+'([^A-Z0-9]|$)').test(u))return c;
+   return 'OTHER';
+ }
+ function parseChat(txt){
+   dateOrder=dateMode==='AUTO'?detectDateOrder(txt):dateMode;
+   const lines=txt.replace(/^\uFEFF/,'').replace(/\r/g,'').split('\n');
+   const out=[];let current=null;
+   const start=/^\[?(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\]?\s*(?:-\s*)?(.*)$/i;
+   for(const line of lines){
+     const m=line.match(start);
+     if(m){
+       if(current)out.push(current);
+       const body=m[2],sep=body.indexOf(': ');
+       current={date:parseDate(m[1],dateOrder),sender:sep>-1?body.slice(0,sep).trim():'',message:sep>-1?body.slice(sep+2).trim():body.trim()};
+     }else if(current)current.message+=' '+line.trim();
+   }
+   if(current)out.push(current);
+   const found=[];
+   const owner= $('ownerName').value.trim();
+   for(const r of out){
+     const msg=(r.message||'');
+     // Deleted-message placeholders never count, even if a copied number appears in their text.
+     if(/(?:this message was deleted|you deleted this message|message was deleted)/i.test(msg))continue;
+     const refs=[...msg.matchAll(/\bP\d{7,}\b/gi)].map(x=>x[0].toUpperCase());
+     if(!refs.length)continue;
+     let employee=(r.sender||'').trim();
+     if(/^(you|आप)$/i.test(employee))employee=owner||'You';
+     const comp=companyFrom(msg)||'OTHER';
+     for(const ref of refs)found.push({date:r.date,employee:employee||'Unknown sender',company:comp,ref,message:msg});
+   }
+   return found.sort((a,b)=>(a.date?.getTime()||0)-(b.date?.getTime()||0));
+ }
+ function filtered(){
+   const q=$('search').value.trim().toLowerCase(),from=$('from').value,to=$('to').value;
+   return records.filter(r=>{
+     if(company!=='ALL'&&r.company!==company)return false;
+     if(q&&!r.employee.toLowerCase().includes(q))return false;
+     const day=localDay(r.date);
+     if(from&&(!day||day<from))return false;
+     if(to&&(!day||day>to))return false;
+     return true;
+   });
+ }
+ function render(){
+   const data=filtered(),counts={};
+   data.forEach(r=>counts[r.employee]=(counts[r.employee]||0)+1);
+   const people=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+   const grandTotal=data.length;
+   $('total').textContent=grandTotal;
+   $('employees').textContent=people.length;
+   $('selected').textContent=company;
+   $('top').textContent=people.length?people[0][0]+' ('+people[0][1]+')':'—';
+   $('summary').innerHTML=people.length?people.map(([n,c])=>`<tr><td>${esc(n)}</td><td><b>${c}</b></td></tr>`).join(''):'<tr><td colspan="2" class="empty">No matching records.</td></tr>';
+   $('summaryTotal').innerHTML=`<tr><td>GRAND TOTAL</td><td>${grandTotal}</td></tr>`;
+   const groups=new Map();
+   data.forEach(r=>{if(!groups.has(r.ref))groups.set(r.ref,[]);groups.get(r.ref).push(r);});
+   const dups=[...groups.entries()].filter(([,items])=>items.length>1).sort((a,b)=>a[0].localeCompare(b[0]));
+   $('dupCount').textContent=dups.length+' duplicate number'+(dups.length===1?'':'s');
+   $('duplicates').innerHTML=dups.length?dups.map(([ref,items])=>{
+     const companies=[...new Set(items.map(x=>x.company))].join(', ');
+     const names=[...new Set(items.map(x=>x.employee))].map(esc).join('<br>');
+     const occurrences=items.map(x=>`${esc(x.employee)} · ${x.date?esc(x.date.toLocaleString()):'—'} · ${esc(x.company)}`).join('<br>');
+     return `<tr><td><b>${esc(ref)}</b></td><td>${esc(companies)}</td><td>${names}</td><td><b>${items.length}</b></td><td>${occurrences}</td></tr>`;
+   }).join(''):'<tr><td colspan="5" class="empty">No duplicate Fee Bill Numbers in the selected filters.</td></tr>';
+   $('details').innerHTML=data.length?data.map(r=>`<tr><td>${r.date?esc(r.date.toLocaleString()):'—'}</td><td>${esc(r.employee)}</td><td>${esc(r.company)}</td><td>${esc(r.ref)}</td><td>${esc(r.message)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No matching records.</td></tr>';
+ }
+ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ $('file').addEventListener('change',async e=>{
+   const f=e.target.files[0];if(!f)return;
+   $('status').textContent='Reading chat file...';
+   try{
+     rawText=await f.text();
+     records=parseChat(rawText);
+     $('status').textContent=`Done. ${records.length} Fee Bill Number entry/entries found. Date format detected: ${dateOrder}. Deleted-message placeholders excluded.`;
+     render();
+   }catch(err){console.error(err);$('status').textContent='Could not read this file. Please select a WhatsApp .txt export.';}
+ });
+ $('ownerName').addEventListener('input',()=>{if(rawText){records=parseChat(rawText);$('status').textContent='Name updated. Your “You” entries are now shown with this name.';render();}});
+ $('dateFormat').addEventListener('change',()=>{dateMode=$('dateFormat').value;if(rawText){records=parseChat(rawText);$('status').textContent=`Date format set to ${dateOrder}. Data refreshed.`;render();}});
+ $('companies').addEventListener('click',e=>{const b=e.target.closest('button[data-company]');if(!b)return;company=b.dataset.company;document.querySelectorAll('#companies button').forEach(x=>x.classList.toggle('active',x===b));render();});
+ ['from','to','search'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
+ $('goDuplicates').onclick=()=>$('duplicatePanel').scrollIntoView({behavior:'smooth',block:'start'});
+ $('reset').onclick=()=>{$('from').value='';$('to').value='';$('search').value='';$('dateFormat').value='AUTO';dateMode='AUTO';if(rawText)records=parseChat(rawText);company='ALL';document.querySelectorAll('#companies button').forEach(x=>x.classList.toggle('active',x.dataset.company==='ALL'));render();};
+ $('clear').onclick=()=>{records=[];rawText='';$('file').value='';$('ownerName').value='';$('status').textContent='Data cleared. Select a WhatsApp TXT file.';render();};
+ $('print').onclick=()=>window.print();
+ $('csv').onclick=()=>{
+   const data=filtered(),rows=[['Date & Time','Employee','Company','Fee Bill Number','Message'],...data.map(r=>[r.date?r.date.toLocaleString():'',r.employee,r.company,r.ref,r.message])];
+   const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+   const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fee-bill-report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ };
+ render();
+})();
+</script>
+</body></html>
